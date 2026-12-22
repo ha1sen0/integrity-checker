@@ -1,0 +1,8 @@
+{
+    "monitored_directory": "monitored",
+    "hash_algorithm": "sha256",
+    "scan_interval": 60,
+    "database": "database/baseline.db",
+    "log_file": "logs/security.log",
+    "report_directory": "reports"
+}
