@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -12,19 +11,19 @@ venv/
 .vscode/
 .idea/
 
-# Database
+# Local database and alert history
 database/*.db
 database/*.sqlite
-database/*.sqlite3
+database/alert_state.json
 
-# Logs
+# Logs and generated reports
 logs/*
-
-# Generated reports
 reports/*
 
-# Environment variables
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
 
 # Operating system
 .DS_Store
