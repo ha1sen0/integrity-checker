@@ -1,6 +1,8 @@
 import hashlib
 from pathlib import Path
 
+CHUNK_SIZE = 64 * 1024
+
 
 def calculate_hash(file_path, algorithm="sha256"):
     try:
@@ -8,7 +10,7 @@ def calculate_hash(file_path, algorithm="sha256"):
         file_path = Path(file_path)
 
         with file_path.open("rb") as file:
-            while chunk := file.read(4096):
+            while chunk := file.read(CHUNK_SIZE):
                 hasher.update(chunk)
 
         return hasher.hexdigest()

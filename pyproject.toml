@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "integrity-checker"
+dynamic = ["version"]
+description = "Lightweight file integrity monitoring with SHA-256 baselines, SQLite storage, and change alerts."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "ha1sen0" }]
+dependencies = ["plyer==2.1.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+integrity-checker = "integrity_checker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "integrity_checker.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["integrity_checker"]

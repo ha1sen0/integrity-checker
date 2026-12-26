@@ -20,6 +20,13 @@ database/alert_state.json
 logs/*
 reports/*
 
+# Python build artifacts
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
 # Environment variables and secrets
 .env
 .env.*

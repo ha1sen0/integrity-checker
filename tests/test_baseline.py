@@ -1,34 +1,70 @@
+import sqlite3
 
-import sys
-from pathlib import Path
+import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from integrity_checker.baseline import (
+    baseline_exists,
+    create_baseline,
+    get_baseline,
+    initialize_database,
+)
 
-from scanner import scan_directory
-from baseline import create_baseline, get_baseline, baseline_exists
+SAMPLE_SCAN = {
+    "config.txt": {"hash": "hash-a", "size": 10},
+    "subfolder/nested.txt": {"hash": "hash-b", "size": 20},
+}
 
 
-directory = Path(__file__).resolve().parents[1] / "monitored"
+@pytest.fixture
+def database_path(tmp_path):
+    return tmp_path / "state" / "baseline.db"
 
-print(" baseline test")
 
-if baseline_exists():
-    print("baseline already exists.")
-else:
-    scan_results = scan_directory(directory)
-    total = create_baseline(scan_results)
-    print("Baseline created successfully.")
-    print("Files recorded:", total)
+def test_initialize_database_creates_file_and_table(database_path):
+    initialize_database(database_path)
 
-baseline = get_baseline()
+    assert database_path.is_file()
+    with sqlite3.connect(database_path) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+    assert "files" in tables
 
-print("\n stored baseline")
 
-for file_path, information in baseline.items():
-    print("file:", file_path)
-    print("SHA-256:", information["hash"])
-    print("size:", information["size"], "bytes")
-    print("recorded:", information["recorded_at"])
-    print("-" * 50)
+def test_baseline_does_not_exist_before_creation(database_path):
+    assert baseline_exists(database_path) is False
 
-print(" baseline records:", len(baseline))
+
+def test_create_and_read_baseline(database_path):
+    total = create_baseline(database_path, SAMPLE_SCAN)
+
+    assert total == 2
+    assert baseline_exists(database_path) is True
+
+    baseline = get_baseline(database_path)
+    assert set(baseline) == {"config.txt", "subfolder/nested.txt"}
+    assert baseline["config.txt"]["hash"] == "hash-a"
+    assert baseline["config.txt"]["size"] == 10
+    assert baseline["config.txt"]["recorded_at"].endswith("+00:00")
+    assert baseline["subfolder/nested.txt"]["hash"] == "hash-b"
+
+
+def test_get_baseline_on_new_database_is_empty(database_path):
+    assert get_baseline(database_path) == {}
+
+
+def test_create_baseline_refuses_empty_scan(database_path):
+    with pytest.raises(ValueError, match="Cannot create an empty baseline"):
+        create_baseline(database_path, {})
+
+
+def test_create_baseline_refuses_to_overwrite(database_path):
+    create_baseline(database_path, SAMPLE_SCAN)
+
+    with pytest.raises(RuntimeError, match="already exists"):
+        create_baseline(database_path, {"other.txt": {"hash": "hash-c", "size": 1}})
+
+    assert set(get_baseline(database_path)) == {"config.txt", "subfolder/nested.txt"}

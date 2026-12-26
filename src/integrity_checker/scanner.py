@@ -1,5 +1,6 @@
 from pathlib import Path
-from hasher import calculate_hash
+
+from .hasher import calculate_hash
 
 
 def scan_directory(directory, algorithm="sha256"):
@@ -9,7 +10,7 @@ def scan_directory(directory, algorithm="sha256"):
     if not directory.exists() or not directory.is_dir():
         raise ValueError(f"Invalid directory: {directory}")
 
-    for file_path in directory.rglob("*"):
+    for file_path in sorted(directory.rglob("*")):
         if not file_path.is_file():
             continue
 
@@ -18,11 +19,12 @@ def scan_directory(directory, algorithm="sha256"):
         if file_hash is None:
             continue
 
-        relative_path = str(file_path.relative_to(directory))
+        # Store paths in POSIX form so baselines work across platforms.
+        relative_path = file_path.relative_to(directory).as_posix()
 
         results[relative_path] = {
             "hash": file_hash,
-            "size": file_path.stat().st_size
+            "size": file_path.stat().st_size,
         }
 
     return results
